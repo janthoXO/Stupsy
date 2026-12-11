@@ -1,0 +1,347 @@
+:root {
+  color-scheme: light dark;
+
+  --bubble-bg: rgba(255, 255, 255, 0.94);
+  --bubble-border: rgba(15, 23, 42, 0.12);
+  --bubble-shadow: 0 10px 28px rgba(15, 23, 42, 0.16), 0 1px 4px rgba(15, 23, 42, 0.08);
+
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+
+  --btn-bg: rgba(15, 23, 42, 0.06);
+  --btn-hover: rgba(15, 23, 42, 0.11);
+  --btn-thanks-bg: #2563eb;
+  --btn-thanks-hover: #1d4ed8;
+  --btn-thanks-fg: #ffffff;
+
+  --buddy-bg: linear-gradient(145deg, #3b82f6, #1d4ed8);
+  --buddy-border: rgba(255, 255, 255, 0.45);
+  --buddy-shadow: 0 8px 20px rgba(37, 99, 235, 0.35), 0 2px 6px rgba(15, 23, 42, 0.18);
+  --buddy-ring: rgba(59, 130, 246, 0.45);
+  --buddy-accent: #60a5fa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bubble-bg: rgba(28, 30, 36, 0.94);
+    --bubble-border: rgba(255, 255, 255, 0.14);
+    --bubble-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.25);
+
+    --text-primary: #f3f4f6;
+    --text-secondary: #b4bac6;
+
+    --btn-bg: rgba(255, 255, 255, 0.09);
+    --btn-hover: rgba(255, 255, 255, 0.16);
+    --btn-thanks-bg: #3b82f6;
+    --btn-thanks-hover: #60a5fa;
+    --btn-thanks-fg: #0b1120;
+
+    --buddy-bg: linear-gradient(145deg, #60a5fa, #2563eb);
+    --buddy-border: rgba(255, 255, 255, 0.3);
+    --buddy-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(96, 165, 250, 0.25);
+    --buddy-ring: rgba(96, 165, 250, 0.55);
+    --buddy-accent: #93c5fd;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.stage {
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 10px;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* Speech Bubble */
+.speech-bubble {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  max-height: 142px;
+  padding: 10px 12px 9px;
+  border-radius: 14px;
+  background: var(--bubble-bg);
+  border: 1px solid var(--bubble-border);
+  box-shadow: var(--bubble-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.speech-bubble[hidden] {
+  display: none;
+}
+
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  right: 17px;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: var(--bubble-bg);
+  border-right: 1px solid var(--bubble-border);
+  border-bottom: 1px solid var(--bubble-border);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.bubble-message {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+}
+
+.bubble-next-step {
+  margin: 0;
+  padding-top: 5px;
+  border-top: 1px solid var(--bubble-border);
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.bubble-next-step[hidden] {
+  display: none;
+}
+
+.bubble-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.bubble-btn {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+}
+
+.bubble-btn:focus-visible {
+  outline: 2px solid var(--btn-thanks-bg);
+  outline-offset: 2px;
+}
+
+.bubble-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bubble-btn-thanks {
+  padding: 5px 10px;
+  background: var(--btn-thanks-bg);
+  color: var(--btn-thanks-fg);
+}
+
+.bubble-btn-thanks:hover:not(:disabled) {
+  background: var(--btn-thanks-hover);
+}
+
+.bubble-btn-dismiss {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  background: var(--btn-bg);
+  color: var(--text-secondary);
+}
+
+.bubble-btn-dismiss:hover:not(:disabled) {
+  background: var(--btn-hover);
+  color: var(--text-primary);
+}
+
+/* Buddy Circle / Pill */
+.buddy {
+  position: relative;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1.5px solid var(--buddy-border);
+  background: var(--buddy-bg);
+  box-shadow: var(--buddy-shadow);
+  cursor: grab;
+  flex-shrink: 0;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.buddy:hover {
+  transform: scale(1.04);
+}
+
+.buddy:active {
+  cursor: grabbing;
+  transform: scale(0.97);
+}
+
+.buddy:focus-visible {
+  outline: 2px solid var(--buddy-accent);
+  outline-offset: 3px;
+}
+
+/* Ensure all inner layers pass pointer events to #buddy so data-tauri-drag-region hits #buddy */
+.buddy-core,
+.buddy-orbit,
+.buddy-pointer {
+  pointer-events: none;
+}
+
+.buddy-core {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.45));
+  opacity: 0.92;
+}
+
+.buddy-orbit {
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  opacity: 0;
+}
+
+.buddy-orbit::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 9999px;
+  background: var(--buddy-accent);
+}
+
+.buddy-pointer {
+  position: absolute;
+  top: -8px;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  border-top: 2.5px solid var(--buddy-accent);
+  border-left: 2.5px solid var(--buddy-accent);
+  border-radius: 2px 0 0 0;
+  transform: rotate(15deg);
+  opacity: 0;
+}
+
+/* Gesture states */
+.buddy[data-gesture="nudge"] {
+  animation: buddy-nudge 1.6s ease-in-out infinite;
+}
+
+.buddy[data-gesture="point"] .buddy-pointer {
+  opacity: 1;
+  animation: buddy-point 1.1s ease-in-out infinite;
+}
+
+.buddy[data-gesture="circle"] .buddy-orbit {
+  opacity: 1;
+  border-color: var(--buddy-ring);
+  border-top-color: var(--buddy-accent);
+  animation: buddy-orbit 2.2s linear infinite;
+}
+
+@keyframes buddy-nudge {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow: var(--buddy-shadow);
+  }
+  35% {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.48), 0 0 0 4px var(--buddy-ring);
+  }
+  65% {
+    transform: translateY(0) scale(1);
+    box-shadow: var(--buddy-shadow);
+  }
+}
+
+@keyframes buddy-point {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(15deg);
+  }
+  50% {
+    transform: translate(-3px, -3px) rotate(15deg);
+  }
+}
+
+@keyframes buddy-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buddy,
+  .bubble-btn,
+  .buddy[data-gesture="nudge"],
+  .buddy[data-gesture="point"] .buddy-pointer,
+  .buddy[data-gesture="circle"] .buddy-orbit {
+    animation: none !important;
+    transition: none !important;
+  }
+}

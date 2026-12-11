@@ -1,29 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { XIcon } from "lucide-react";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
+// Generated from the Rust types by tauri-specta (`cargo test` or a debug run regenerates it).
+import { commands, events, type BuddyResponse_Serialize as BuddyResponse, type RewardFeedback } from "./bindings";
 
-// Mirrors src-tauri/src/domain/mod.rs; parsed at the IPC boundary so Rust/TS drift fails loudly.
-const BuddyAction = z.enum(["Silent", "DryQuip", "OfferHelp"]);
-const RewardFeedback = z.enum(["Engaged", "Ignored", "Dismissed"]);
-
-const BuddyResponse = z.object({
-  action: BuddyAction,
-  message: z.string(),
-  diagnosis: z.string().nullable(),
-  next_step: z.string().nullable(),
-  source: z.string(),
-});
-type BuddyResponse = z.infer<typeof BuddyResponse>;
-
-const BuddyState = z.object({
-  last_response: BuddyResponse.nullable(),
-});
-
-type RewardFeedback = z.infer<typeof RewardFeedback>;
 type Gesture = "idle" | "nudge" | "point" | "circle";
 
 const DRAG_THRESHOLD_PX = 4;
@@ -64,7 +45,7 @@ export default function App() {
   const feedback = (feedback: RewardFeedback) =>
     guarded(async () => {
       try {
-        await invoke("submit_feedback", { feedback });
+        await commands.submitFeedback(feedback);
       } catch (err) {
         console.error("submit_feedback failed:", err);
       } finally {
@@ -74,7 +55,7 @@ export default function App() {
 
   const checkNow = () =>
     guarded(() =>
-      invoke("trigger_check_now").catch((err) =>
+      commands.triggerCheckNow().catch((err) =>
         console.error("trigger_check_now failed:", err),
       ),
     );
@@ -84,14 +65,10 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        const off = await listen("stupsy://utterance", (e) => {
-          const parsed = BuddyResponse.safeParse(e.payload);
-          if (parsed.success) show(parsed.data);
-          else console.error("bad stupsy://utterance payload:", parsed.error);
-        });
+        const off = await events.stupsyUtterance.listen((e) => show(e.payload));
         if (cancelled) return off();
         unlisten = off;
-        const state = BuddyState.parse(await invoke("get_buddy_state"));
+        const state = await commands.getBuddyState();
         if (!cancelled) show(state.last_response);
       } catch (err) {
         console.error("Stupsy IPC init failed:", err);

@@ -7,7 +7,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
-use tauri::{Emitter, Manager, State};
+use specta::Type;
+use tauri::{Manager, State};
+use tauri_specta::{Builder, Event, collect_commands, collect_events};
 
 use crate::adapters::embedding::HashingEmbeddingAdapter;
 use crate::adapters::macos_sensor::MacOsSensorAdapter;
@@ -29,18 +31,25 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Type)]
 pub struct BuddyStatePayload {
     pub features: BehaviorFeatures,
     pub last_response: Option<BuddyResponse>,
     pub fm_available: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
-struct StateTickPayload {
-    features: BehaviorFeatures,
-    fm_available: bool,
+/// Emitted on every tick and after forced checks.
+#[derive(Debug, Clone, Serialize, Type, Event)]
+#[tauri_specta(event_name = "stupsy://state")]
+pub struct StateTick {
+    pub features: BehaviorFeatures,
+    pub fm_available: bool,
 }
+
+/// Emitted when the buddy speaks.
+#[derive(Debug, Clone, Serialize, Type, Event)]
+#[tauri_specta(event_name = "stupsy://utterance")]
+pub struct Utterance(pub BuddyResponse);
 
 struct InnerState {
     tracker: ActivityTracker,
@@ -183,13 +192,11 @@ fn simulate_event(
     let fm_available = guard.fm_available;
     drop(guard);
 
-    let _ = app.emit(
-        "stupsy://state",
-        StateTickPayload {
-            features,
-            fm_available,
-        },
-    );
+    let _ = StateTick {
+        features,
+        fm_available,
+    }
+    .emit(&app);
     Ok(payload)
 }
 
@@ -210,24 +217,47 @@ fn trigger_check_now(
         (resp, guard.last_features.clone(), guard.fm_available)
     };
 
-    let _ = app.emit(
-        "stupsy://state",
-        StateTickPayload {
-            features,
-            fm_available,
-        },
-    );
+    let _ = StateTick {
+        features,
+        fm_available,
+    }
+    .emit(&app);
     if let Some(ref resp) = response {
-        let _ = app.emit("stupsy://utterance", resp.clone());
+        let _ = Utterance(resp.clone()).emit(&app);
     }
     Ok(response)
 }
 
+/// The IPC contract. `src/bindings.ts` is generated from it.
+fn specta_builder() -> Builder<tauri::Wry> {
+    Builder::<tauri::Wry>::new()
+        .commands(collect_commands![
+            get_buddy_state,
+            submit_feedback,
+            simulate_event,
+            trigger_check_now
+        ])
+        .events(collect_events![StateTick, Utterance])
+        // u64 fields hold seconds and millisecond timestamps, far below 2^53.
+        .dangerously_cast_bigints_to_number()
+}
+
+const BINDINGS_PATH: &str = "../src/bindings.ts";
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let builder = specta_builder();
+    #[cfg(debug_assertions)]
+    builder
+        .export(specta_typescript::Typescript::default(), BINDINGS_PATH)
+        .expect("failed to export typescript bindings");
+    let invoke_handler = builder.invoke_handler();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .setup(|app| {
+        .invoke_handler(invoke_handler)
+        .setup(move |app| {
+            builder.mount_events(app)?;
             let bandit_path = app
                 .path()
                 .app_data_dir()
@@ -292,15 +322,13 @@ pub fn run() {
                             (resp, guard.last_features.clone(), guard.fm_available)
                         };
 
-                        let _ = handle.emit(
-                            "stupsy://state",
-                            StateTickPayload {
-                                features,
-                                fm_available: fm_avail,
-                            },
-                        );
+                        let _ = StateTick {
+                            features,
+                            fm_available: fm_avail,
+                        }
+                        .emit(&handle);
                         if let Some(utterance) = resp {
-                            let _ = handle.emit("stupsy://utterance", utterance);
+                            let _ = Utterance(utterance).emit(&handle);
                         }
                     }
                 }
@@ -308,12 +336,17 @@ pub fn run() {
 
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            get_buddy_state,
-            submit_feedback,
-            simulate_event,
-            trigger_check_now
-        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    /// Regenerates `src/bindings.ts`, so `cargo test` keeps the frontend types current.
+    #[test]
+    fn export_bindings() {
+        super::specta_builder()
+            .export(specta_typescript::Typescript::default(), super::BINDINGS_PATH)
+            .expect("failed to export typescript bindings");
+    }
 }

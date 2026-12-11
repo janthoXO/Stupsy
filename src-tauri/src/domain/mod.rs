@@ -2,6 +2,7 @@ pub mod bandit;
 pub mod tracker;
 
 use serde::{Deserialize, Serialize};
+use specta::Type;
 
 /// Snapshot of user activity from an inbound sensor adapter.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -14,7 +15,7 @@ pub struct ActivitySnapshot {
 }
 
 /// Primary behavioral pattern detected from the sliding activity window.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub enum StuckKind {
     Flow,
     Idle,
@@ -24,7 +25,7 @@ pub enum StuckKind {
 }
 
 /// Interpretable behavioral features computed over the recent time window.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct BehaviorFeatures {
     pub idle_seconds: u64,
     pub switches_per_min: f32,
@@ -46,7 +47,7 @@ pub struct StuckAssessment {
 }
 
 /// Action chosen by the contextual bandit policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
 pub enum BuddyAction {
     Silent,
     DryQuip,
@@ -54,7 +55,7 @@ pub enum BuddyAction {
 }
 
 /// System-2 output rendered by the buddy UI.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct BuddyResponse {
     pub action: BuddyAction,
     pub message: String,
@@ -64,7 +65,7 @@ pub struct BuddyResponse {
 }
 
 /// User feedback used to update the on-device bandit policy.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 pub enum RewardFeedback {
     Engaged,
     Ignored,

@@ -11,8 +11,7 @@ Read these first instead of relying on this file to repeat them:
 ## Rules that are easy to break
 
 - **Keep the docs current.** When you change behaviour, thresholds, commands or the IPC contract, update the matching file in `docs/` (and README.md if users would notice).
-- **Keep hand-synced types in step:**
-  - the Rust types in `src-tauri/src/domain/mod.rs` and the zod schemas in `src/App.tsx`;
-  - `FmRequest`/`FmResponse` in `apple_fm.rs` and the Swift structs in `stupsy-fm.swift`.
+- **Keep hand-synced types in step:** `FmRequest`/`FmResponse` in `apple_fm.rs` and the Swift structs in `stupsy-fm.swift`.
+- **Don't edit `src/bindings.ts`.** tauri-specta generates it from the Rust IPC types. Run `cargo test` to regenerate it (see [docs/frontend.md](docs/frontend.md#ipc-contract)).
 - **Keep `domain/` pure.** No I/O there. New platform or model integrations go behind a trait in `ports/` with an implementation in `adapters/`.
 - **Check before you finish.** `cargo test` (in `src-tauri/`) and `pnpm build` (strict tsc) should both pass.

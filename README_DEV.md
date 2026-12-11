@@ -6,7 +6,7 @@ Technical overview and repo setup. For what Stupsy does from a user's point of v
 
 - **Shell:** Tauri 2. The window is transparent, frameless, always on top and 340×220 (see `src-tauri/tauri.conf.json`).
 - **Backend:** Rust (edition 2024) in `src-tauri/`. All the logic lives here.
-- **Frontend:** vanilla TypeScript, HTML and CSS built with Vite. There is no framework.
+- **Frontend:** React + TypeScript built with Vite, styled with Tailwind CSS v4 and [shadcn/ui](https://ui.shadcn.com) (Base UI primitives, `base-nova` style). Add components with `pnpm dlx shadcn@latest add <name>`; they land in `src/components/ui/`.
 - **Optional:** a Swift CLI helper (`src-tauri/swift/stupsy-fm.swift`) for Apple's on-device Foundation Models.
 
 ## Setup
@@ -45,7 +45,7 @@ There are no frontend tests and no JS linter. `tsc` runs with `strict`, `noUnuse
                                         ▲                                                                   │
                        HashingEmbedding ┘ (semantic stagnation)                                             ▼
                                                                                          HybridDialogueAdapter (System 2)
- UI (src/main.ts) ◀── "stupsy://utterance" event ◀────────────────────────────────────── Apple FM helper → templates
+ UI (src/App.tsx) ◀── "stupsy://utterance" event ◀────────────────────────────────────── Apple FM helper → templates
         │
         └── Thanks / × ──▶ submit_feedback ──▶ bandit.update ──▶ bandit_state.json
 ```

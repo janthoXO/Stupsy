@@ -12,7 +12,7 @@ Read these first instead of relying on this file to repeat them:
 
 - **Keep the docs current.** When you change behaviour, thresholds, commands or the IPC contract, update the matching file in `docs/` (and README.md if users would notice).
 - **Keep hand-synced types in step:**
-  - the Rust types in `src-tauri/src/domain/mod.rs` and the TS types in `src/main.ts`;
+  - the Rust types in `src-tauri/src/domain/mod.rs` and the zod schemas in `src/App.tsx`;
   - `FmRequest`/`FmResponse` in `apple_fm.rs` and the Swift structs in `stupsy-fm.swift`.
 - **Keep `domain/` pure.** No I/O there. New platform or model integrations go behind a trait in `ports/` with an implementation in `adapters/`.
 - **Check before you finish.** `cargo test` (in `src-tauri/`) and `pnpm build` (strict tsc) should both pass.

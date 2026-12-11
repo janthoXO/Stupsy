@@ -1,14 +1,14 @@
 # Frontend and IPC
 
-Files: `index.html`, `src/main.ts`, `src/styles.css`, `src-tauri/src/lib.rs` (commands)
+Files: `src/App.tsx` (the whole UI), `src/main.tsx` (mounts React), `src/index.css` (Tailwind + shadcn theme tokens), `src/styles.css` (bubble and buddy styles, gesture animations), `src/components/ui/` (shadcn components), `src-tauri/src/lib.rs` (commands)
 
 ## UI
 
-The page is a single screen made of a speech bubble (`#speech-bubble`: message, optional next step, **Thanks** and **×** buttons) above the buddy (`#buddy`, made of three decorative spans). The window is transparent and frameless, so the page background must stay transparent.
+The page is a single screen made of a speech bubble (`.speech-bubble`: message, optional next step, **Thanks** and **×** shadcn `Button`s) above the buddy (`.buddy`, made of three decorative spans). The window is transparent and frameless, so the page background must stay transparent (`index.css` sets `body` to `bg-transparent`, overriding shadcn's `bg-background`).
 
 ### Gestures
 
-`#buddy[data-gesture]` drives the CSS animations in `styles.css`. Motion is disabled under `prefers-reduced-motion`.
+`.buddy[data-gesture]` drives the CSS animations in `styles.css`. Motion is disabled under `prefers-reduced-motion`.
 
 | Gesture | When |
 |---|---|
@@ -16,7 +16,7 @@ The page is a single screen made of a speech bubble (`#speech-bubble`: message, 
 | `nudge` | `DryQuip` |
 | `point` / `circle` | `OfferHelp` (the two alternate) |
 
-Light and dark themes follow `prefers-color-scheme`.
+Light and dark themes follow `prefers-color-scheme`; the Tailwind `dark:` variant and the shadcn dark tokens in `index.css` are wired to the media query, not a `.dark` class.
 
 ### Click vs. drag
 
@@ -24,7 +24,7 @@ On pointerdown the UI records the start position. If the pointer moves more than
 
 ## IPC contract
 
-`src/main.ts` hand-mirrors the Rust types in `src-tauri/src/domain/mod.rs`. Nothing generates them, so keep them in sync by hand. Enums serialise as their variant names (`"DryQuip"`, `"Dismissed"`).
+`src/App.tsx` hand-mirrors the Rust types in `src-tauri/src/domain/mod.rs` as zod schemas (TS types come from `z.infer`). Nothing generates them, so keep them in sync by hand. Incoming payloads (`get_buddy_state`, `stupsy://utterance`) are parsed, so a mismatch shows up as a console error instead of a silently wrong UI. Enums serialise as their variant names (`"DryQuip"`, `"Dismissed"`).
 
 ### Commands (`invoke`)
 

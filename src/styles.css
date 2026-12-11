@@ -8,11 +8,6 @@
   --text-primary: #111827;
   --text-secondary: #4b5563;
 
-  --btn-bg: rgba(15, 23, 42, 0.06);
-  --btn-hover: rgba(15, 23, 42, 0.11);
-  --btn-thanks-bg: #2563eb;
-  --btn-thanks-hover: #1d4ed8;
-  --btn-thanks-fg: #ffffff;
 
   --buddy-bg: linear-gradient(145deg, #3b82f6, #1d4ed8);
   --buddy-border: rgba(255, 255, 255, 0.45);
@@ -30,11 +25,6 @@
     --text-primary: #f3f4f6;
     --text-secondary: #b4bac6;
 
-    --btn-bg: rgba(255, 255, 255, 0.09);
-    --btn-hover: rgba(255, 255, 255, 0.16);
-    --btn-thanks-bg: #3b82f6;
-    --btn-thanks-hover: #60a5fa;
-    --btn-thanks-fg: #0b1120;
 
     --buddy-bg: linear-gradient(145deg, #60a5fa, #2563eb);
     --buddy-border: rgba(255, 255, 255, 0.3);
@@ -63,7 +53,6 @@ body {
 }
 
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 13px;
   line-height: 1.4;
   color: var(--text-primary);
@@ -105,10 +94,6 @@ body {
   -webkit-user-select: text;
 }
 
-.speech-bubble[hidden] {
-  display: none;
-}
-
 .speech-bubble::after {
   content: "";
   position: absolute;
@@ -139,67 +124,6 @@ body {
   font-size: 12px;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
-}
-
-.bubble-next-step[hidden] {
-  display: none;
-}
-
-.bubble-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  padding-top: 2px;
-}
-
-.bubble-btn {
-  appearance: none;
-  border: none;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
-}
-
-.bubble-btn:focus-visible {
-  outline: 2px solid var(--btn-thanks-bg);
-  outline-offset: 2px;
-}
-
-.bubble-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.bubble-btn-thanks {
-  padding: 5px 10px;
-  background: var(--btn-thanks-bg);
-  color: var(--btn-thanks-fg);
-}
-
-.bubble-btn-thanks:hover:not(:disabled) {
-  background: var(--btn-thanks-hover);
-}
-
-.bubble-btn-dismiss {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  background: var(--btn-bg);
-  color: var(--text-secondary);
-}
-
-.bubble-btn-dismiss:hover:not(:disabled) {
-  background: var(--btn-hover);
-  color: var(--text-primary);
 }
 
 /* Buddy Circle / Pill */
@@ -337,7 +261,6 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .buddy,
-  .bubble-btn,
   .buddy[data-gesture="nudge"],
   .buddy[data-gesture="point"] .buddy-pointer,
   .buddy[data-gesture="circle"] .buddy-orbit {

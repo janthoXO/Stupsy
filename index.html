@@ -5,49 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>Stupsy</title>
-    <link rel="stylesheet" href="/src/styles.css" />
-    <script type="module" src="/src/main.ts" defer></script>
   </head>
 
   <body>
-    <main class="stage">
-      <section
-        id="speech-bubble"
-        class="speech-bubble"
-        aria-label="Stupsy message"
-        aria-live="polite"
-        hidden
-      >
-        <p id="bubble-message" class="bubble-message"></p>
-        <p id="bubble-next-step" class="bubble-next-step" hidden></p>
-        <div class="bubble-actions">
-          <button id="btn-thanks" type="button" class="bubble-btn bubble-btn-thanks">
-            Thanks
-          </button>
-          <button
-            id="btn-dismiss"
-            type="button"
-            class="bubble-btn bubble-btn-dismiss"
-            aria-label="Dismiss"
-          >
-            &times;
-          </button>
-        </div>
-      </section>
-
-      <div
-        id="buddy"
-        role="button"
-        tabindex="0"
-        class="buddy"
-        data-gesture="idle"
-        aria-label="Stupsy — click to check in, drag to move"
-        title="Click to check in · Drag to move"
-      >
-        <span class="buddy-orbit" aria-hidden="true"></span>
-        <span class="buddy-pointer" aria-hidden="true"></span>
-        <span class="buddy-core" aria-hidden="true"></span>
-      </div>
-    </main>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

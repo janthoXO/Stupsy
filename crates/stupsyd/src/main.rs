@@ -19,6 +19,11 @@ const SAMPLE_INTERVAL: Duration = Duration::from_secs(3);
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn Error>> {
+    if std::env::args().nth(1).as_deref() == Some("--version") {
+        println!("stupsyd {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+
     let dir = files::data_dir()?;
     let Some(_lock) = files::lock_instance(&dir)? else {
         eprintln!("stupsyd is already running");

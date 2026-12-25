@@ -36,19 +36,21 @@ Without titles, Stupsy cannot tell tabs or documents in one window apart. It the
 
 ## Run it
 
-There are no prebuilt releases yet. Install [Rust](https://rustup.rs) 1.89 or newer, then:
+Download the archive for your computer from [Releases](https://github.com/janthoXO/Stupsy/releases), unpack it and start `stupsyd`. There are builds for Macs with Apple silicon and for Windows on x64 and ARM. The macOS archive includes the helper for Apple's on-device model, which needs macOS 26 and Apple Intelligence.
+
+The builds are not signed by a registered developer. If macOS refuses to open a downloaded one, run `xattr -d com.apple.quarantine stupsyd stupsy-fm` in the unpacked folder.
+
+To build it yourself, install [Rust](https://rustup.rs) 1.89 or newer, then:
 
 ```sh
-git clone <this repo> && cd Stupsy
+git clone https://github.com/janthoXO/Stupsy.git && cd Stupsy
 cargo build --release
 ./target/release/stupsyd
 ```
 
 Only one instance runs per user; starting a second one does nothing. Stupsy does not install itself as a login item. An app that uses it can start it.
 
-To see it work without a buddy, run `cargo run --example listen` next to it.
-
-For remarks written by Apple's on-device model, build the helper as described in [docs/dialogue.md](docs/dialogue.md#apple-helper).
+To see it work without a buddy, run `cargo run --example listen` from the source next to it. If you built Stupsy yourself, the Apple helper is a separate step, see [docs/dialogue.md](docs/dialogue.md#apple-helper).
 
 ## Connect your app
 

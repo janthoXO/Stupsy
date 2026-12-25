@@ -41,7 +41,7 @@ For `OfferHelp`, a persona line replaces the built-in message, while diagnosis a
 
 ### Apple helper
 
-`helpers/apple/stupsy-fm.swift` uses Apple's `FoundationModels` framework with guided generation. It needs a Mac with Apple Intelligence turned on. Cargo does not build it, so do it by hand:
+`helpers/apple/stupsy-fm.swift` uses Apple's `FoundationModels` framework with guided generation. It needs macOS 26 or newer with Apple Intelligence turned on. The release archives include it. Cargo does not build it, so for a local build do it by hand:
 
 ```sh
 swiftc -parse-as-library -O helpers/apple/stupsy-fm.swift -o target/release/stupsy-fm

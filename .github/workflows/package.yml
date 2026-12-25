@@ -1,0 +1,111 @@
+name: Package
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "crates/**"
+      - "proto/**"
+      - "helpers/**"
+      - ".cargo/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/package.yml"
+  workflow_call:
+    inputs:
+      version:
+        description: "Version to build, without v prefix"
+        default: "0.0.0"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  VERSION: ${{ inputs.version || '0.0.0' }} # inputs are empty on pull_request
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest # Apple Silicon
+          - windows-latest # x64
+          - windows-11-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Rust
+        run: rustup toolchain install stable --profile minimal
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # After the cache step, whose key covers Cargo.toml and Cargo.lock.
+      - name: Change version
+        run: |
+          sed -i.bak -E "s/^version = .*/version = \"$VERSION\"/" Cargo.toml
+          cargo update --workspace
+
+      - name: Build stupsyd
+        env:
+          BINARY: ${{ runner.os == 'Windows' && 'stupsyd.exe' || 'stupsyd' }}
+        run: |
+          cargo build --release --locked -p stupsyd
+          mkdir dist
+          cp "target/release/$BINARY" proto/stupsy/v1/stupsy.proto dist/
+
+      # macOS 26 is the first release with FoundationModels.
+      - name: Build Apple model helper
+        if: runner.os == 'macOS'
+        run: |
+          swiftc -parse-as-library -O -target arm64-apple-macosx26.0 \
+            helpers/apple/stupsy-fm.swift -o dist/stupsy-fm
+
+      # Long enough for the platform's sensor to take its first sample after 3 s.
+      - name: Smoke test
+        run: |
+          dist/stupsyd --version | grep -Fx "stupsyd $VERSION"
+          case "$RUNNER_OS" in
+            macOS) data="$HOME/Library/Application Support/stupsy" ;;
+            Windows) data="$(cygpath "$LOCALAPPDATA")/stupsy" ;;
+          esac
+          dist/stupsyd &
+          pid=$!
+          sleep 8
+          kill -0 "$pid"
+          grep -q '"address": "127.0.0.1:' "$data/endpoint.json"
+          kill "$pid"
+
+      - name: Create archive
+        run: |
+          name="stupsyd-$VERSION-$(rustc --print host-tuple)"
+          case "$RUNNER_OS" in
+            macOS) tar -czf "$name.tar.gz" -C dist . ;;
+            # Windows' own tar writes zip files, the one in Git Bash does not.
+            Windows) "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -a -cf "$name.zip" -C dist . ;;
+          esac
+
+      - name: Upload archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.os }}-${{ env.VERSION }}
+          path: stupsyd-*
+          if-no-files-found: error
+          retention-days: 7

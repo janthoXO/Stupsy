@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.0.0" # set by the package workflow
 edition = "2024"
 
 [profile.release]

@@ -949,14 +949,14 @@ dependencies = [
 
 [[package]]
 name = "stupsy-core"
-version = "0.2.0"
+version = "0.0.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "stupsyd"
-version = "0.2.0"
+version = "0.0.0"
 dependencies = [
  "core-foundation",
  "core-graphics",

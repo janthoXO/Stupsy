@@ -1,0 +1,3 @@
+# Without this, stupsyd.exe needs the Visual C++ runtime, which a fresh Windows does not have.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

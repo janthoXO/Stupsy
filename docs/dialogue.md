@@ -1,47 +1,57 @@
 # Dialogue (System 2)
 
-Files: `src-tauri/src/adapters/mod.rs` (`HybridDialogueAdapter`), `src-tauri/src/adapters/dialogue.rs`, `src-tauri/src/adapters/apple_fm.rs`, `src-tauri/swift/stupsy-fm.swift`
+Files: `crates/stupsy-core/src/domain/dialogue.rs`, `crates/stupsyd/src/adapters/helper_model.rs`, `proto/stupsy/helper/v1/helper.proto`, `helpers/apple/stupsy-fm.swift`
 
-Every adapter implements `DialoguePort::generate(features, action, recent_quips) -> Option<BuddyResponse>`. `Silent` always yields `None`. `BuddyResponse.source` records which backend produced the text.
+Once the policy has decided to speak, the engine does this for each session:
 
-## `HybridDialogueAdapter`
+1. `instructions()` and `prompt()` build the model input from the persona and the features.
+2. `LanguageModelPort::generate` runs it on whatever on-device model the platform has.
+3. `phrase()` checks the reply and fills every gap with prepared lines. A missing model, a failure or a bad reply therefore never silences Stupsy.
 
-It tries `AppleFoundationModelsAdapter` first. Any failure (no helper, model unavailable, a non-zero exit, bad JSON) falls through to `TemplateDialogueAdapter`.
+All wording rules live in the domain. An implementation of the port only runs a prompt, so the voice is the same on every platform.
 
-`fm_available` is checked once at startup and exposed in `get_buddy_state`.
+## Persona
 
-## Templates (`TemplateDialogueAdapter`, source `local-template`)
+A persona has a name and up to two voices: `to_user` for `text` and, optionally, `to_others` for `shareable_text`. A voice has free-form instructions, a length limit and prepared lines. `Persona::validate` enforces the limits documented in `stupsy.proto` when a client subscribes. [protocol.md](protocol.md#persona) has an example.
 
-- **`DryQuip`:** each `StuckKind` has three candidate lines, filled in with the app name, visit count, idle seconds or switch rate. The adapter picks the first candidate that is not in `recent_quips`, or the first one if all have been used.
-- **`OfferHelp`:** each `StuckKind` has a fixed `(message, diagnosis, next_step)` triple.
+The base tone always applies: dry, deadpan, no exclamation marks, no emojis. Keep new built-in lines consistent with it.
 
-Tone rules: dry, deadpan, no exclamation marks, no emojis. Keep new lines consistent with that.
+## Checking a reply
 
-## Apple Foundation Models helper
+- If `text` is empty or longer than the limit, the whole reply is dropped and prepared lines are used.
+- `diagnosis` and `next_step` fall back to the built-in ones when empty. They are set only for `OfferHelp`.
 
-`stupsy-fm` is a standalone Swift CLI built on Apple's on-device `FoundationModels` framework, using `@Generable` guided generation. It needs a macOS version that ships FoundationModels and has Apple Intelligence enabled.
+### Privacy check
 
-### Discovery
+`shareable_text` goes to other people, so the instructions alone are not trusted. The model's version is replaced by a prepared line if it contains any word of an app name, or any word of four or more characters from a window title. That covers the current window and those behind recent remarks, which are also part of the instructions. Upper and lower case do not matter.
 
-`AppleFoundationModelsAdapter` looks for `stupsy-fm` in the same directory as the running executable (`current_exe().parent()`):
+The check compares words. It cannot catch a paraphrase, such as "your editor" for an app called Code.
 
-- `src-tauri/target/debug/` when you run `tauri dev`;
-- `stupsy.app/Contents/MacOS/` for a bundled app.
+Prepared lines for other people cannot leak: `{app}` is rejected there.
 
-Nothing in the build compiles or copies the helper yet, so you do it by hand:
+## Prepared lines
+
+The persona's own lines for the detected pattern come first, then the built-in ones. Among several, the one used longest ago wins. Lines that are too long after filling in the placeholders are cut with "…".
+
+For `OfferHelp`, a persona line replaces the built-in message, while diagnosis and next step stay built in.
+
+## Model helper
+
+`HelperModelAdapter` runs a program called `stupsy-fm` (`stupsy-fm.exe` on Windows) from the directory of the stupsyd executable, once per utterance and session. `helper.proto` specifies arguments, messages and exit codes. If it takes longer than **20 s** it is stopped and prepared lines are used. No samples are taken while it runs.
+
+### Apple helper
+
+`helpers/apple/stupsy-fm.swift` uses Apple's `FoundationModels` framework with guided generation. It needs a Mac with Apple Intelligence turned on. Cargo does not build it, so do it by hand:
 
 ```sh
-swiftc -parse-as-library -O src-tauri/swift/stupsy-fm.swift -o src-tauri/target/debug/stupsy-fm
+swiftc -parse-as-library -O helpers/apple/stupsy-fm.swift -o target/release/stupsy-fm
+target/release/stupsy-fm --check && echo available
 ```
 
-### Protocol
+Use `target/debug/` for development builds.
 
-- **Availability check:** `stupsy-fm --check` exits 0 if the model is available and 1 if not.
-- **Generation:** a JSON request goes in on stdin and a JSON reply comes out on stdout.
-  - Request: `{action, stuck_kind, app_name, window_title, idle_seconds, revisit_count, recent_quips}`.
-  - Reply: `{message, diagnosis, next_step}`.
-- **Failure exit codes:** 1 means the model is unavailable, 2 means the request was bad, 3 means generation failed.
+The Swift structs are written by hand, because generating them would add a package dependency for two small messages. The test `apple_helper_matches_the_contract` fails if their fields differ from the contract.
 
-The request and reply structs are duplicated in `apple_fm.rs` and `stupsy-fm.swift`. Change both together.
+### Windows
 
-The helper is spawned once per utterance on the sensor thread while the state mutex is held, so a slow generation delays the next tick.
+There is no helper for Windows yet, so it uses prepared lines. Anything that follows `helper.proto` works, for example a small C# program around the Windows AI APIs.

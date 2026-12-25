@@ -1,68 +1,58 @@
 # Stupsy
 
-A small, dry-humoured desktop buddy for macOS that notices when you are stuck and nudges you once, quietly.
+A small background service that notices when you are stuck and has a dry remark about it. It has no face of its own: desktop buddies and other apps connect to it and show what it says.
 
-Stupsy is a tiny always-on-top character in the corner of your screen. It watches the pattern of your work, meaning which app and window are in front and how long you have been idle, and spots the typical signs of being stuck: opening the same page again and again, flipping between two windows, staring at a blank screen, or circling the same topic. When that happens it might make a deadpan remark or offer one concrete next step. When you are in flow it stays silent.
+Stupsy watches the pattern of your work, meaning which window is in front, how long you have been idle and how fast you type, and spots the typical signs of being stuck. When that happens it makes a deadpan remark or offers one concrete next step. When you are in flow it stays silent.
 
-Everything runs on your Mac. Nothing is sent anywhere.
+Everything runs on your computer. Stupsy sends nothing over the network; it talks only to apps on the same machine.
 
 ## Features
 
 - **Stuck detection.** Recognises four patterns over the last 10 minutes of activity:
-  - *Revisit loop*: you keep returning to the same page, file or document.
+  - *Revisit loop*: you keep returning to the same window.
   - *Ping-pong*: you switch back and forth between the same two windows.
   - *Idle stall*: no keyboard or mouse input for a while.
-  - *Semantic stagnation*: the window titles keep changing but stay on the same topic.
-- **Two kinds of response.**
-  - A *dry quip*: a one-line, understated remark.
-  - *Offer help*: a short diagnosis plus one concrete next step.
-- **Learns what you like.** Clicking **Thanks** or **×** on a message teaches Stupsy which kind of response helps you in which situation. What it has learned is stored locally and kept across restarts.
-- **Built to stay out of your way.** It says nothing during steady work and speaks at most once every 5 minutes. After you dismiss a message it waits 15 minutes, and it avoids repeating the same line.
-- **Ask on demand.** Click Stupsy whenever you want a check-in.
-- **Optional on-device AI.** On Macs with Apple Intelligence, Stupsy can write its remarks with Apple's on-device Foundation Models. Otherwise it uses built-in templates.
-- **Private by design.** The activity data stays in memory. Only the learned preferences (a handful of numbers) are written to disk.
+  - *Semantic stagnation*: the window titles keep changing but stay on the same topic (needs titles, see [Platforms](#platforms)).
+- **Two kinds of response.** A *dry quip* is a one-line, understated remark. *Offer help* adds a short diagnosis and one concrete next step.
+- **Speaks in character.** Each app sends a persona, so the humour can come from a desk cat or anything else.
+- **Text you can share.** On request, every remark comes with a second version for other people, such as "my owner is a bit stuck right now". Stupsy filters out app names and words from window titles.
+- **Learns what you like.** Apps report whether you liked, ignored or dismissed a remark, and Stupsy learns which kind helps you in which situation.
+- **Stays out of your way.** It says nothing during steady typing and speaks at most once every 5 minutes. After you dismiss a remark it waits 15 minutes.
+- **Asks for no permissions.** No Accessibility, no Screen Recording, no administrator rights. It counts key presses but never sees which keys.
 
-## Install
+## Platforms
 
-There are no prebuilt releases yet, so you build Stupsy from source.
+| | macOS | Windows |
+|---|---|---|
+| Active app and window | yes | yes |
+| Window titles | only if Screen Recording happens to be granted | yes |
+| Idle time and typing speed | yes | yes |
+| On-device AI remarks | Apple Intelligence, through a helper | not yet |
+| Prepared remarks, including the persona's own | yes | yes |
 
-1. Install the prerequisites: [Rust](https://rustup.rs), [Node.js](https://nodejs.org) 20+, [pnpm](https://pnpm.io), and the Xcode Command Line Tools (`xcode-select --install`).
-2. Build:
-   ```sh
-   git clone <this repo> && cd Stupsy
-   pnpm install
-   pnpm tauri build
-   ```
-3. Open the app from `src-tauri/target/release/bundle/macos/stupsy.app` (drag it into `/Applications` if you like).
+Windows support is new: it compiles, but nobody has used it on a real desktop yet.
 
-### Permissions
+Without titles, Stupsy cannot tell tabs or documents in one window apart. It then relies on switching between windows, idle time and typing speed, and semantic stagnation is never detected.
 
-Stupsy reads the frontmost window's title through System Events. The first time it does, macOS asks for permission:
+## Run it
 
-- **Automation → System Events**: allow it.
-- **Accessibility** (System Settings → Privacy & Security → Accessibility): add Stupsy. Without this, Stupsy sees only app names and no window titles, which makes it much less perceptive.
+There are no prebuilt releases yet. Install [Rust](https://rustup.rs) 1.89 or newer, then:
 
-### Optional: Apple Intelligence remarks
+```sh
+git clone <this repo> && cd Stupsy
+cargo build --release
+./target/release/stupsyd
+```
 
-To use Apple's on-device model, you need a Mac with Apple Intelligence enabled, plus the `stupsy-fm` helper placed next to the Stupsy executable. See [docs/dialogue.md](docs/dialogue.md#apple-foundation-models-helper) for how to build it. If the helper is missing or the model is unavailable, Stupsy falls back to its templates.
+Only one instance runs per user; starting a second one does nothing. Stupsy does not install itself as a login item. An app that uses it can start it.
 
-## Using Stupsy
+To see it work without a buddy, run `cargo run --example listen` next to it.
 
-| Do this | What happens |
-|---|---|
-| Wait | Stupsy watches quietly and speaks up only when you look stuck. |
-| Click Stupsy | You get an immediate check-in (unless you are clearly in flow). |
-| Drag Stupsy | Moves it anywhere on screen. |
-| **Thanks** | Tells Stupsy that kind of message was useful. |
-| **×** | Dismisses the message, teaches Stupsy to do that less, and starts a 15-minute quiet period. |
+For remarks written by Apple's on-device model, build the helper as described in [docs/dialogue.md](docs/dialogue.md#apple-helper).
 
-## Status and limitations
+## Connect your app
 
-This is an early prototype.
-
-- It runs on macOS only.
-- There is no settings screen, menu-bar icon, or launch-at-login option yet.
-- The Apple Intelligence helper has to be built and copied by hand.
+The interface is a gRPC service defined in [proto/stupsy/v1/stupsy.proto](proto/stupsy/v1/stupsy.proto). [docs/protocol.md](docs/protocol.md) shows how to connect and write a persona.
 
 ## Contributing
 

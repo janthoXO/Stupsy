@@ -1,0 +1,155 @@
+syntax = "proto3";
+
+// The contract between stupsyd and the apps that give it a face.
+//
+// stupsyd listens on a loopback port and writes an Endpoint file (see below). An app reads that
+// file, connects, sends "authorization: Bearer <token>" with every call, and subscribes. stupsyd
+// knows nothing about an app beyond what it sends here.
+package stupsy.v1;
+
+service StupsyService {
+  // Registers the app and streams events to it. The registration lasts as long as the stream.
+  // The first event is always Registered.
+  //
+  // INVALID_ARGUMENT: the persona breaks one of the limits documented below.
+  rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
+
+  // Asks for a remark right away, for example because the user clicked the buddy. Skips the
+  // cooldowns. The remark comes back here and not on the stream.
+  //
+  // NOT_FOUND: no such session.
+  rpc CheckNow(CheckNowRequest) returns (CheckNowResponse);
+
+  // Reports how the user reacted to an utterance. Stupsy learns from it what to say when.
+  //
+  // NOT_FOUND: the utterance is unknown, too old, or already got feedback.
+  rpc SubmitFeedback(SubmitFeedbackRequest) returns (SubmitFeedbackResponse);
+}
+
+// Content of the endpoint file, in protobuf JSON format. It is replaced on every start.
+//   macOS:   ~/Library/Application Support/stupsy/endpoint.json
+//   Windows: %LOCALAPPDATA%\stupsy\endpoint.json
+// If the file is missing or nothing answers at the address, stupsyd is not running.
+message Endpoint {
+  // For example "127.0.0.1:53211".
+  string address = 1;
+  string token = 2;
+}
+
+message SubscribeRequest {
+  // Unset means Stupsy speaks as itself.
+  Persona persona = 1;
+}
+
+message SubscribeResponse {
+  oneof event {
+    Registered registered = 1;
+    StuckKindChanged stuck_kind_changed = 2;
+    Utterance utterance = 3;
+  }
+}
+
+message Registered {
+  uint64 session_id = 1;
+  StuckKind stuck_kind = 2;
+  // Whether an on-device language model is available. Without one, Voice.instructions have no
+  // effect and only Voice.lines carry the persona.
+  bool model_available = 3;
+}
+
+// The detected pattern changed. Useful for a mood or animation; it does not mean Stupsy speaks.
+message StuckKindChanged {
+  StuckKind stuck_kind = 1;
+}
+
+message Utterance {
+  // Pass it to SubmitFeedback.
+  uint64 id = 1;
+  StuckKind stuck_kind = 2;
+  Action action = 3;
+  // For the user only: it may name apps and windows.
+  string text = 4;
+  // For other people, such as members of a lobby. Text by the model is replaced if it repeats a word
+  // of an app name, or a word of four or more characters from a window title. Set if the persona has
+  // a to_others voice.
+  optional string shareable_text = 5;
+  // One sentence on what seems to be wrong. For the user only. Set for ACTION_OFFER_HELP.
+  optional string diagnosis = 6;
+  // One concrete thing to try. For the user only. Set for ACTION_OFFER_HELP.
+  optional string next_step = 7;
+  // Whether the on-device model wrote the text, as opposed to a prepared line.
+  bool from_model = 8;
+}
+
+// The character Stupsy speaks as.
+message Persona {
+  // Completes the sentence "You are ...", for example "a deadpan desk cat". At most 100 characters.
+  string name = 1;
+  // How to address the user.
+  Voice to_user = 2;
+  // How to talk about the user to other people. Setting it turns on Utterance.shareable_text.
+  optional Voice to_others = 3;
+}
+
+message Voice {
+  // Free-form guidance for the language model. At most 2000 characters.
+  string instructions = 1;
+  // Upper limit for a remark: 20 to 1000. 0 means 200.
+  uint32 max_chars = 2;
+  // Prepared remarks, used when no language model is available or its reply is unusable. A pattern
+  // without lines uses Stupsy's own. At most 100.
+  repeated Line lines = 3;
+}
+
+message Line {
+  StuckKind stuck_kind = 1;
+  // At most 500 characters. Placeholders: {visits}, {idle_seconds}, {switches_per_min} and, in
+  // to_user only, {app}. Other braces are rejected.
+  string text = 2;
+}
+
+message CheckNowRequest {
+  uint64 session_id = 1;
+}
+
+message CheckNowResponse {
+  // Unset if the user is in flow, where Stupsy has nothing to say.
+  Utterance utterance = 1;
+}
+
+message SubmitFeedbackRequest {
+  uint64 utterance_id = 1;
+  Feedback feedback = 2;
+}
+
+message SubmitFeedbackResponse {}
+
+enum StuckKind {
+  STUCK_KIND_UNSPECIFIED = 0;
+  // Not stuck.
+  STUCK_KIND_FLOW = 1;
+  // No input for a while.
+  STUCK_KIND_IDLE = 2;
+  // Keeps returning to the same window.
+  STUCK_KIND_REVISIT_LOOP = 3;
+  // Flips back and forth between two windows.
+  STUCK_KIND_PING_PONG_LOOP = 4;
+  // The window titles change but stay on one topic.
+  STUCK_KIND_SEMANTIC_STAGNATION = 5;
+}
+
+enum Action {
+  ACTION_UNSPECIFIED = 0;
+  ACTION_DRY_QUIP = 1;
+  ACTION_OFFER_HELP = 2;
+}
+
+enum Feedback {
+  FEEDBACK_UNSPECIFIED = 0;
+  // The user liked it or acted on it.
+  FEEDBACK_ENGAGED = 1;
+  // It went away without a reaction.
+  FEEDBACK_IGNORED = 2;
+  // The user closed it. Stupsy then keeps quiet for 15 minutes.
+  FEEDBACK_DISMISSED = 3;
+}

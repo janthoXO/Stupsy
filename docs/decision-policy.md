@@ -1,6 +1,6 @@
 # Decision policy
 
-Files: `src-tauri/src/adapters/mod.rs` (`HeuristicClassifierAdapter`), `src-tauri/src/domain/bandit.rs`, `src-tauri/src/lib.rs` (`evaluate_and_maybe_speak`)
+Files: `crates/stupsy-core/src/adapters/mod.rs` (`HeuristicClassifierAdapter`), `crates/stupsy-core/src/domain/bandit.rs`, `crates/stupsy-core/src/engine.rs`, `crates/stupsyd/src/adapters/files.rs`
 
 Deciding whether to speak has two stages. A fast, interpretable **System-1** classifier scores the situation. Then a **contextual bandit** picks what to do, and it learns from feedback.
 
@@ -30,18 +30,20 @@ The bandit is a LinUCB with a *diagonal* approximation of A (no matrix inversion
 
 ### Forced checks
 
-When the user clicks the buddy (`force_check = true`), the cooldowns are skipped. If the bandit picks Silent and the user is *not* in Flow, the result is overridden: `OfferHelp` if `is_stuck_prob` ≥ 0.7, otherwise `DryQuip`.
+When a client calls `CheckNow`, the cooldowns are skipped. If the bandit picks Silent and the user is *not* in Flow, the result is overridden: `OfferHelp` if `is_stuck_prob` ≥ 0.7, otherwise `DryQuip`.
 
 ### Rewards and persistence
 
-`submit_feedback` updates the arm that produced the last response, using the latest assessment and features.
+The engine remembers what led to each of the last 64 utterances. `SubmitFeedback` names an utterance, and the arm that produced it is updated with the assessment and features from that moment. Each utterance accepts feedback once.
 
 | `RewardFeedback` | Reward |
 |---|---|
 | `Engaged` | +1.0 |
-| `Ignored` | −0.1 (defined, but nothing sends it yet) |
+| `Ignored` | −0.1 |
 | `Dismissed` | −1.0 (also starts the tracker's dismiss cooldown) |
 
-The whole `ContextualBandit` is serialised with serde to `<app_data_dir>/bandit_state.json` after every feedback and loaded at startup. On macOS that is `~/Library/Application Support/com.stupsy.app/`. Delete the file to reset what it has learned.
+The whole `ContextualBandit` is serialised with serde to `bandit_state.json` after every feedback and loaded at startup. It sits next to the endpoint file (see [protocol.md](protocol.md#connect)). Delete it to reset what Stupsy has learned. There is one policy for all clients.
+
+The former desktop app kept the same file in `~/Library/Application Support/com.stupsy.app/`. The format has not changed, so copying it over keeps what it learned.
 
 If you change the struct (fields, `DIM`), old state files will fail to deserialise and are silently replaced with defaults.

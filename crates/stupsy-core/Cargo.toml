@@ -1,0 +1,8 @@
+[package]
+name = "stupsy-core"
+description = "Stuck detection and dry humour, with no I/O and no platform code"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

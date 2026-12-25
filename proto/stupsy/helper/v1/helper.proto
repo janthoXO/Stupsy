@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+// The contract between stupsyd and a model helper: a small program named stupsy-fm (stupsy-fm.exe
+// on Windows) next to the stupsyd executable. It wraps the on-device language model of a platform
+// whose API is not reachable from Rust. All messages are in protobuf JSON format.
+//
+//   stupsy-fm --check   exits with 0 if the model can be used right now, otherwise with 1.
+//   stupsy-fm           reads a GenerateRequest from stdin until EOF and writes a GenerateResponse
+//                       to stdout. Any exit code but 0 means there is no reply.
+package stupsy.helper.v1;
+
+message GenerateRequest {
+  // System instructions, complete with persona and rules.
+  string instructions = 1;
+  string prompt = 2;
+}
+
+message GenerateResponse {
+  // Remark for the user.
+  string text = 1;
+  // Remark for other people, or empty.
+  string shareable_text = 2;
+  // One-sentence diagnosis, or empty.
+  string diagnosis = 3;
+  // One concrete next step, or empty.
+  string next_step = 4;
+}
